@@ -103,6 +103,40 @@ GitHub Pages publica desde la rama **`main`** (ver Convenciones). La URL públic
 
 El trabajo se organiza en **18 fases** (0 a 17), cada una con sus issues creados y su gate de pruebas antes de avanzar. La v1 cubre las fases 0–16; la 17 deja el backlog (Wikipedia en inglés, otras fuentes Wikimedia, paginación) estructurado sin ejecutar.
 
+## Cómo trabajamos (convenciones)
+
+WikiBúsqueda se construye por fases con reglas estrictas, pensadas para que cada cambio sea revisable y reversible:
+
+### Ramas
+
+- **`main`** — la rama **funcional y probada**. Es la única que se publica: GitHub Pages sirve el sitio desde `main`. Nunca se commitea directo a `main` (salvo el bootstrap inicial, ya realizado).
+- **`develop`** — la rama de trabajo. **Todo cambio entra primero a `develop`**, un commit por issue.
+- Un cambio llega a `main` solo mediante un **merge de `develop` → `main`** cuando la fase está completa, probada y con su gate firmado. Si algo no funciona perfectamente, no se mergea.
+
+### Fases e issues
+
+El plan tiene 18 fases (0 a 17). Para **cada fase**, en este orden:
+
+1. Se crea el meta-issue de control de la fase.
+2. Se crean **todos** los issues de la fase (uno por tarea, con código `F<fase>.<n>` en el título, objetivo, alcance, criterios de aceptación y pruebas obligatorias).
+3. Recién con todos los issues creados y enlazados en el meta-issue se empieza a ejecutar la fase, tarea por tarea.
+
+Si una tarea necesita dividirse o aparece un defecto, se crea un **issue nuevo antes** de tocar código.
+
+### Commits
+
+- **Un issue = un commit** en `develop` (sin mezclar tareas).
+- Mensaje en español, imperativo y específico, referenciando el issue: `Agrego la búsqueda en Wikipedia ES (#12)`.
+- El cuerpo del commit cuenta qué se hizo, por qué, **qué se probó** y qué queda pendiente, y cierra el issue (`Closes #12`).
+
+### Tests (obligatorios, siempre)
+
+Ningún issue se cierra sin pruebas ejecutadas y evidencia pegada en su comentario de cierre:
+
+- Cada issue trae su sección **Pruebas obligatorias** con los pasos exactos a ejecutar.
+- Cada fase tiene un **gate**: checklist en su meta-issue, solo firmable con las evidencias de todos sus issues.
+- La Fase 14 formaliza una matriz de pruebas completa (`docs/pruebas-v1.md`) que se ejecuta entera antes de publicar.
+
 ## Autor
 
 Carlos Daniel González — [@carlos1290](https://github.com/carlos1290)
