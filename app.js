@@ -7,7 +7,6 @@
 const API_URL = "https://es.wikipedia.org/w/api.php";
 
 // OpenSearch devuelve [consulta, [títulos], [descripciones], [URLs]].
-// Acá solo se obtiene y parsea; el dibujo de resultados llega en la Fase 6.
 async function buscar(consulta) {
   const params = new URLSearchParams({
     action: "opensearch",
@@ -27,9 +26,34 @@ async function buscar(consulta) {
 const formulario = document.getElementById("form-busqueda");
 const entrada = document.getElementById("consulta");
 const estado = document.getElementById("estado");
+const lista = document.getElementById("resultados");
 
-// Última respuesta de OpenSearch, en memoria. La Fase 6 la dibuja.
+// Última respuesta de OpenSearch, en memoria.
 let ultimosResultados = null;
+
+// Dibuja los resultados creando nodos (nada de innerHTML con datos
+// externos). Las descripciones suelen venir vacías en Wikipedia ES:
+// en ese caso no se dibuja nada, para no dejar huecos.
+function dibujarResultados(datos) {
+  lista.replaceChildren();
+  if (!datos) return;
+  const [, titulos, descripciones, urls] = datos;
+  titulos.forEach((titulo, i) => {
+    const item = document.createElement("li");
+    const enlace = document.createElement("a");
+    enlace.href = urls[i];
+    enlace.textContent = titulo;
+    item.appendChild(enlace);
+    const descripcion = (descripciones[i] || "").trim();
+    if (descripcion) {
+      const texto = document.createElement("span");
+      texto.className = "descripcion";
+      texto.textContent = descripcion;
+      item.appendChild(texto);
+    }
+    lista.appendChild(item);
+  });
+}
 
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
@@ -50,6 +74,7 @@ formulario.addEventListener("submit", async (evento) => {
       return;
     }
     ultimosResultados = datos;
+    dibujarResultados(datos);
     estado.textContent =
       cantidad === 1
         ? `Encontré 1 resultado para «${consulta}».`
