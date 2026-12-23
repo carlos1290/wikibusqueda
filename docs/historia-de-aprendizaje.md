@@ -1,0 +1,56 @@
+# Historia de aprendizaje de WikiBúsqueda
+
+WikiBúsqueda no empezó como una página de búsqueda. Empezó como una pregunta sobre **Charle**, un asistente personal privado que corre en una computadora concreta: necesita esa máquina, sus archivos, su modelo local y su sistema operativo. La pregunta fue qué quedaría de esa idea si se le quitara todo eso.
+
+La respuesta es este repo: una página pública, sin servidor propio, que solo busca en Wikipedia en español y muestra la fuente. Nada más. Pero entre Charle y WikiBúsqueda hay un aprendizaje que vale la pena contar, y es lo que sigue. Cada capítulo cuenta lo mismo con distinto contenido: **qué pensábamos, qué probamos, qué salió distinto, qué aprendimos y qué cambia en lo que sigue**. Todo lo que se afirma acá salió de un issue, un commit o una prueba real del repo.
+
+---
+
+## Prólogo: quedarse solo con buscar
+
+**Pensábamos** que de Charle se podía aprovechar la parte investigadora —buscar en la web, leer, citar— y descartar todo lo demás: voz, comandos del sistema, memoria personal.
+
+**Probamos** esa idea contra las restricciones reales que pusimos sobre la mesa: la página iba a vivir solo en GitHub Pages (sin computadora ni servidor detrás), iba a ser 100 % pública y no iba a guardar datos de nadie. Sin backend, tampoco podía usar el modelo local de Charle.
+
+**Salió distinto** en un sentido que ordena todo el proyecto: sin servidor, la página no puede prometer “responder” como un asistente. Solo puede buscar, mostrar el texto real de la fuente y enlazarla. Esa limitación, lejos de ser un problema, definió el producto.
+
+**Aprendimos** que una restricción fuerte, bien aceptada, es una buena definición de producto. WikiBúsqueda no es una versión chica de Charle: es otra cosa, más simple.
+
+**Qué sigue:** las convenciones de trabajo y la primera estructura, en el capítulo H1.
+
+---
+
+## H1 — Cimientos: un repo que se puede corregir
+
+**Pensábamos** que para hacer una página chica bastaba con crear tres archivos y publicarlos.
+
+**Probamos** otra forma de empezar: repo público con estructura de trabajo antes que código —etiquetas y milestones por fase (#2, #3)—, una rama `main` que solo recibe trabajo probado, una `develop` por donde entra todo, y la regla de que ningún cambio se escribe antes de tener su issue con criterios de aceptación y pruebas obligatorias (#4, documentado en el README, #8).
+
+**Salió distinto** en que el trabajo “invisible” resultó ser la mitad del valor: con ese andamiaje, cada fase posterior tuvo un lugar donde fallar sin romper lo publicado. La primera página, cuando llegó, fue simple porque el orden vino antes (#11, #12, #13).
+
+**Aprendimos** tres cosas que se repiten en todo el proyecto:
+
+- **HTML accesible desde el primer día**: un `<label>` asociado, landmarks y contenedores con `aria-live` pensados antes que el JavaScript.
+- **Contraste medido, no a ojo**: la paleta se eligió calculando ratios WCAG (el texto principal quedó en 17,7:1) y el modo oscuro depende del sistema del visitante, sin guardar ninguna preferencia (#16, #18).
+- **Commits que cuentan la verdad**: cada commit dice qué se hizo, por qué, qué se probó y qué queda pendiente. Si una prueba falla, el issue queda abierto y el arreglo se ve en el historial.
+
+**Qué sigue:** comprobar si la idea central —buscar directo desde el navegador, sin servidor— funciona de verdad contra Wikipedia. Ese es el capítulo H2.
+
+---
+
+## H2 — La API no era como pensábamos (en curso)
+
+**Pensábamos** que OpenSearch de Wikipedia ES devolvería títulos con descripciones útiles, y que una consulta en forma de pregunta (“¿Quién escribió el Quijote?”) encontraría el artículo correcto.
+
+**Probamos** la API en serio, con tres consultas reales y la respuesta completa a la vista (issue #21): un término simple, una pregunta completa y una consulta inexistente.
+
+**Salió distinto**, en dos puntos que cambian el diseño:
+
+- Los 5 resultados de “Quijote” trajeron la **descripción vacía**. La interfaz tiene que convivir con resultados sin descripción, sin mostrar huecos.
+- La **pregunta completa devolvió 0 resultados**. OpenSearch busca por título, no entiende lenguaje natural: para responder preguntas simples va a hacer falta simplificar la consulta o reintentar con otra búsqueda.
+
+**Aprendimos** que “buscar” y “responder” son dos operaciones distintas, y que la diferencia se descubre probando, no leyendo la documentación. También que “sin resultados” no es un error: llega como arrays vacíos y hay que tratarlo como un caso normal.
+
+**Qué cambia en lo que sigue:** el renderizado deberá omitir descripciones vacías (Fase 6) y la búsqueda deberá contemplar una segunda pasada con la consulta simplificada (Fase 8). Además, el header `Access-Control-Allow-Origin: *` ya está confirmado en las respuestas; falta verlo desde el navegador (Fase 4, F4.3).
+
+**Sigue:** probar los extractos de artículos —el caso normal, una desambiguación y un título inexistente— para saber qué texto se puede mostrar como respuesta citada.

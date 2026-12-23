@@ -15,6 +15,10 @@ Que cualquier persona pueda, desde una página pública y simple:
 
 Nada más. WikiBúsqueda **busca y muestra**; no conversa, no genera texto nuevo y no ejecuta ninguna acción.
 
+## Una historia de aprendizaje
+
+Este repo también cuenta cómo se llegó hasta acá: qué pensábamos, qué probamos, qué salió distinto y qué corregimos, capítulo por capítulo. Está en [`docs/historia-de-aprendizaje.md`](docs/historia-de-aprendizaje.md). Si solo te interesa usar la página, no hace falta leerlo; si te interesa cómo se construye algo simple con criterio, es la parte más honesta del proyecto.
+
 ## Qué no es
 
 - **No es un asistente.** No tiene chat, voz, memoria, comandos de sistema ni agenda. Ese era Charle, un proyecto separado y privado: WikiBúsqueda toma de él solo dos ideas (buscar antes de responder y nunca inventar datos), en una página independiente.
