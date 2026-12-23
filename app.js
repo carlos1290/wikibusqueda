@@ -41,11 +41,21 @@ formulario.addEventListener("submit", async (evento) => {
   }
 
   estado.textContent = `Buscando «${consulta}»…`;
-  const datos = await buscar(consulta);
-  ultimosResultados = datos;
-  const cantidad = datos[1].length;
-  estado.textContent =
-    cantidad === 1
-      ? `Encontré 1 resultado para «${consulta}».`
-      : `Encontré ${cantidad} resultados para «${consulta}».`;
+  try {
+    const datos = await buscar(consulta);
+    const cantidad = datos[1].length;
+    if (cantidad === 0) {
+      ultimosResultados = null;
+      estado.textContent = `No encontré resultados para «${consulta}». Probá con otra palabra.`;
+      return;
+    }
+    ultimosResultados = datos;
+    estado.textContent =
+      cantidad === 1
+        ? `Encontré 1 resultado para «${consulta}».`
+        : `Encontré ${cantidad} resultados para «${consulta}».`;
+  } catch {
+    ultimosResultados = null;
+    estado.textContent = "No pude buscar en Wikipedia. Revisá tu conexión e intentá de nuevo.";
+  }
 });
