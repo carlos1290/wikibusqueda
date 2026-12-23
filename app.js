@@ -198,6 +198,10 @@ formulario.addEventListener("submit", async (evento) => {
     return;
   }
 
+  // Doble envío de lo mismo mientras sigue en curso: no se repite la llamada.
+  // Una consulta distinta sí cancela y reemplaza a la anterior.
+  if (busquedaEnCurso?.consulta === consulta) return;
+
   busquedaEnCurso?.controller.abort();
   const controller = new AbortController();
   const id = ++contadorBusquedas;
