@@ -54,6 +54,31 @@ const formulario = document.getElementById("form-busqueda");
 const entrada = document.getElementById("consulta");
 const estado = document.getElementById("estado");
 const lista = document.getElementById("resultados");
+const ficha = document.getElementById("articulo-principal");
+const enlaceArticulo = document.getElementById("enlace-articulo");
+const extracto = document.getElementById("extracto");
+
+// Muestra la ficha del artículo principal con el extracto citado:
+// título enlazado a la fuente y hasta 3 párrafos como texto plano.
+// info null oculta la ficha (sin extracto, inexistente o error).
+function dibujarArticulo(info, url) {
+  extracto.replaceChildren();
+  if (!info) {
+    ficha.hidden = true;
+    enlaceArticulo.textContent = "";
+    enlaceArticulo.href = "#";
+    return;
+  }
+  enlaceArticulo.textContent = info.titulo;
+  enlaceArticulo.href = url;
+  const parrafos = info.extracto.split(/\n+/).map((p) => p.trim()).filter(Boolean).slice(0, 3);
+  for (const texto of parrafos) {
+    const p = document.createElement("p");
+    p.textContent = texto;
+    extracto.appendChild(p);
+  }
+  ficha.hidden = false;
+}
 
 // Última respuesta de OpenSearch, en memoria.
 let ultimosResultados = null;
@@ -91,15 +116,18 @@ formulario.addEventListener("submit", async (evento) => {
   if (!consulta) {
     ultimosResultados = null;
     dibujarResultados(null);
+    dibujarArticulo(null);
     estado.textContent = "Escribí algo para buscar.";
     return;
   }
 
   estado.textContent = `Buscando «${consulta}»…`;
   dibujarResultados(null);
+  dibujarArticulo(null);
   try {
     const datos = await buscar(consulta);
-    const cantidad = datos[1].length;
+    const [, titulos, , urls] = datos;
+    const cantidad = titulos.length;
     if (cantidad === 0) {
       ultimosResultados = null;
       dibujarResultados(null);
@@ -112,6 +140,11 @@ formulario.addEventListener("submit", async (evento) => {
       cantidad === 1
         ? `Encontré 1 resultado para «${consulta}».`
         : `Encontré ${cantidad} resultados para «${consulta}».`;
+    try {
+      dibujarArticulo(await obtenerExtracto(titulos[0]), urls[0]);
+    } catch {
+      dibujarArticulo(null);
+    }
   } catch {
     ultimosResultados = null;
     dibujarResultados(null);
