@@ -55,6 +55,13 @@ async function obtenerExtracto(titulo) {
   };
 }
 
+// Una sola forma limpia de la consulta: sin extremos, sin saltos ni
+// espacios repetidos, con un tope de 200 caracteres. Los signos (¿?¡!)
+// y los acentos se conservan: forman parte de la pregunta.
+function normalizarConsulta(texto) {
+  return String(texto || "").replace(/\s+/g, " ").trim().slice(0, 200);
+}
+
 // Candidatos para reintentar cuando la consulta completa no da nada.
 // OpenSearch busca por título y no entiende preguntas: "¿Quién escribió
 // el Quijote?" devuelve 0. Se probó en la Fase 8 que quitar solo la
@@ -170,7 +177,7 @@ function dibujarResultados(datos) {
 
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
-  const consulta = entrada.value.trim();
+  const consulta = normalizarConsulta(entrada.value);
 
   if (!consulta) {
     ultimosResultados = null;
