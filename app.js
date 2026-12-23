@@ -7,7 +7,7 @@
 const API_URL = "https://es.wikipedia.org/w/api.php";
 
 // OpenSearch devuelve [consulta, [títulos], [descripciones], [URLs]].
-async function buscar(consulta) {
+async function buscar(consulta, signal) {
   const params = new URLSearchParams({
     action: "opensearch",
     search: consulta,
@@ -16,7 +16,7 @@ async function buscar(consulta) {
     format: "json",
     origin: "*",
   });
-  const respuesta = await fetch(`${API_URL}?${params}`);
+  const respuesta = await fetch(`${API_URL}?${params}`, { signal });
   if (!respuesta.ok) {
     throw new Error(`Wikipedia respondió ${respuesta.status}`);
   }
@@ -27,7 +27,7 @@ async function buscar(consulta) {
 // redirects=1 es obligatorio: sin eso, un título que redirige (ej.
 // "Quijote" → "Don Quijote de la Mancha") devuelve extracto vacío.
 // Devuelve {titulo, extracto} o null si no existe / viene vacío.
-async function obtenerExtracto(titulo) {
+async function obtenerExtracto(titulo, signal) {
   const params = new URLSearchParams({
     action: "query",
     prop: "extracts|pageprops",
@@ -39,7 +39,7 @@ async function obtenerExtracto(titulo) {
     format: "json",
     origin: "*",
   });
-  const respuesta = await fetch(`${API_URL}?${params}`);
+  const respuesta = await fetch(`${API_URL}?${params}`, { signal });
   if (!respuesta.ok) {
     throw new Error(`Wikipedia respondió ${respuesta.status}`);
   }
@@ -53,6 +53,13 @@ async function obtenerExtracto(titulo) {
     extracto: pagina.extract,
     desambiguacion: pagina.pageprops?.disambiguation !== undefined,
   };
+}
+
+// Una sola forma limpia de la consulta: sin extremos, sin saltos ni
+// espacios repetidos, con un tope de 200 caracteres. Los signos (¿?¡!)
+// y los acentos se conservan: forman parte de la pregunta.
+function normalizarConsulta(texto) {
+  return String(texto || "").replace(/\s+/g, " ").trim().slice(0, 200);
 }
 
 // Candidatos para reintentar cuando la consulta completa no da nada.
@@ -168,11 +175,22 @@ function dibujarResultados(datos) {
   });
 }
 
+// Búsqueda en curso: al llegar una nueva se aborta la anterior y las
+// respuestas viejas se descartan por id aunque hayan llegado tarde.
+let busquedaEnCurso = null;
+let contadorBusquedas = 0;
+
+function esLaBusquedaActual(id) {
+  return busquedaEnCurso !== null && busquedaEnCurso.id === id;
+}
+
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
-  const consulta = entrada.value.trim();
+  const consulta = normalizarConsulta(entrada.value);
 
   if (!consulta) {
+    busquedaEnCurso?.controller.abort();
+    busquedaEnCurso = null;
     ultimosResultados = null;
     dibujarResultados(null);
     dibujarArticulo(null);
@@ -180,21 +198,32 @@ formulario.addEventListener("submit", async (evento) => {
     return;
   }
 
+  // Doble envío de lo mismo mientras sigue en curso: no se repite la llamada.
+  // Una consulta distinta sí cancela y reemplaza a la anterior.
+  if (busquedaEnCurso?.consulta === consulta) return;
+
+  busquedaEnCurso?.controller.abort();
+  const controller = new AbortController();
+  const id = ++contadorBusquedas;
+  busquedaEnCurso = { id, controller, consulta };
+
   estado.textContent = `Buscando «${consulta}»…`;
   dibujarResultados(null);
   dibujarArticulo(null);
   try {
-    let datos = await buscar(consulta);
+    let datos = await buscar(consulta, controller.signal);
     let usada = consulta;
     if (datos[1].length === 0 && parecePregunta(consulta)) {
       for (const candidato of candidatosSimplificados(consulta)) {
-        datos = await buscar(candidato);
+        if (!esLaBusquedaActual(id)) return;
+        datos = await buscar(candidato, controller.signal);
         if (datos[1].length > 0) {
           usada = candidato;
           break;
         }
       }
     }
+    if (!esLaBusquedaActual(id)) return;
     const [, titulos, , urls] = datos;
     const cantidad = titulos.length;
     if (cantidad === 0) {
@@ -211,13 +240,21 @@ formulario.addEventListener("submit", async (evento) => {
         ? `Encontré 1 resultado para «${consulta}».`
         : `Encontré ${cantidad} resultados para «${consulta}».`) + aclaracion;
     try {
-      dibujarArticulo(await obtenerExtracto(titulos[0]), urls[0], titulos[0]);
-    } catch {
-      dibujarArticulo(null, urls[0], titulos[0]);
+      const info = await obtenerExtracto(titulos[0], controller.signal);
+      if (esLaBusquedaActual(id)) dibujarArticulo(info, urls[0], titulos[0]);
+    } catch (error) {
+      if (error.name !== "AbortError" && esLaBusquedaActual(id)) {
+        dibujarArticulo(null, urls[0], titulos[0]);
+      }
     }
-  } catch {
+  } catch (error) {
+    // Una búsqueda cancelada por otra más nueva no es un error visible.
+    if (error.name === "AbortError") return;
+    if (!esLaBusquedaActual(id)) return;
     ultimosResultados = null;
     dibujarResultados(null);
     estado.textContent = "No pude buscar en Wikipedia. Revisá tu conexión e intentá de nuevo.";
+  } finally {
+    if (esLaBusquedaActual(id)) busquedaEnCurso = null;
   }
 });
