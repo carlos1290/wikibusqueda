@@ -42,6 +42,8 @@ function dibujarResultados(datos) {
     const item = document.createElement("li");
     const enlace = document.createElement("a");
     enlace.href = urls[i];
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
     enlace.textContent = titulo;
     item.appendChild(enlace);
     const descripcion = (descripciones[i] || "").trim();
