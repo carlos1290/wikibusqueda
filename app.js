@@ -23,6 +23,33 @@ async function buscar(consulta) {
   return respuesta.json();
 }
 
+// Extracto (introducción en texto plano) de un artículo por título.
+// redirects=1 es obligatorio: sin eso, un título que redirige (ej.
+// "Quijote" → "Don Quijote de la Mancha") devuelve extracto vacío.
+// Devuelve {titulo, extracto} o null si no existe / viene vacío.
+async function obtenerExtracto(titulo) {
+  const params = new URLSearchParams({
+    action: "query",
+    prop: "extracts",
+    explaintext: "1",
+    exintro: "1",
+    redirects: "1",
+    titles: titulo,
+    format: "json",
+    origin: "*",
+  });
+  const respuesta = await fetch(`${API_URL}?${params}`);
+  if (!respuesta.ok) {
+    throw new Error(`Wikipedia respondió ${respuesta.status}`);
+  }
+  const datos = await respuesta.json();
+  const pagina = Object.values(datos.query?.pages || {})[0];
+  if (!pagina || pagina.missing || !pagina.extract?.trim()) {
+    return null;
+  }
+  return { titulo: pagina.title, extracto: pagina.extract };
+}
+
 const formulario = document.getElementById("form-busqueda");
 const entrada = document.getElementById("consulta");
 const estado = document.getElementById("estado");
