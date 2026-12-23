@@ -38,7 +38,7 @@ La respuesta es este repo: una página pública, sin servidor propio, que solo b
 
 ---
 
-## H2 — La API no era como pensábamos (en curso)
+## H2 — La API no era como pensábamos
 
 **Pensábamos** que OpenSearch de Wikipedia ES devolvería títulos con descripciones útiles, y que una consulta en forma de pregunta (“¿Quién escribió el Quijote?”) encontraría el artículo correcto.
 
@@ -53,4 +53,8 @@ La respuesta es este repo: una página pública, sin servidor propio, que solo b
 
 **Qué cambia en lo que sigue:** el renderizado deberá omitir descripciones vacías (Fase 6) y la búsqueda deberá contemplar una segunda pasada con la consulta simplificada (Fase 8). Además, el header `Access-Control-Allow-Origin: *` ya está confirmado en las respuestas; falta verlo desde el navegador (Fase 4, F4.3).
 
-**Sigue:** probar los extractos de artículos —el caso normal, una desambiguación y un título inexistente— para saber qué texto se puede mostrar como respuesta citada.
+**Y siguió la sorpresa en los extractos.** Probamos tres casos (#22): un artículo normal trajo su introducción en texto plano sin problemas, pero “Quijote” —que esperábamos que fuera una desambiguación— resultó ser una **redirección** a *Don Quijote de la Mancha*, y sin seguirla el extracto salía vacío. Con `redirects=1` la API devuelve el título real y su texto. Aprendimos que una página puede existir y aun así no tener extracto, y que hay tres situaciones distintas para contemplar: página con texto, página con texto vacío e inexistente. La Fase 7 ya no se escribe como la habíamos imaginado: Extracts va siempre con `redirects=1`.
+
+**La última pieza era el navegador.** De nada servía que la API respondiera bien desde una terminal si el navegador la bloqueaba: lo comprobamos en Chromium, con la página servida en local, y ambas llamadas pasaron sin clave ni servidor intermedio (#23). El modelo del proyecto quedó validado de punta a punta. En esa misma prueba apareció un detalle menor y muy de la vida real: el navegador pidió `/favicon.ico` y recibió un 404. No era un problema de la búsqueda, era un error de consola esperando; quedó registrado como issue para la Fase 13 (#26).
+
+**Qué sigue:** con la API verificada y documentada (`docs/verificacion-api.md`), empieza el buscador de verdad en la Fase 5. Ya no exploramos a ciegas: sabemos qué devuelve cada llamada, qué puede venir vacío y qué hay que simplificar cuando el visitante escribe una pregunta completa.
