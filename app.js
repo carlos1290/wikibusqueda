@@ -30,7 +30,8 @@ async function buscar(consulta) {
 async function obtenerExtracto(titulo) {
   const params = new URLSearchParams({
     action: "query",
-    prop: "extracts",
+    prop: "extracts|pageprops",
+    ppprop: "disambiguation",
     explaintext: "1",
     exintro: "1",
     redirects: "1",
@@ -47,7 +48,11 @@ async function obtenerExtracto(titulo) {
   if (!pagina || pagina.missing || !pagina.extract?.trim()) {
     return null;
   }
-  return { titulo: pagina.title, extracto: pagina.extract };
+  return {
+    titulo: pagina.title,
+    extracto: pagina.extract,
+    desambiguacion: pagina.pageprops?.disambiguation !== undefined,
+  };
 }
 
 // Candidatos para reintentar cuando la consulta completa no da nada.
@@ -117,6 +122,13 @@ function dibujarArticulo(info, url, titulo) {
       "No encontré un extracto para este artículo. Probá con otro resultado de la lista.";
     extracto.appendChild(aviso);
   } else {
+    if (info.desambiguacion) {
+      const rotulo = document.createElement("p");
+      rotulo.className = "aviso";
+      rotulo.textContent =
+        "Es una página de desambiguación: elegí el artículo que busques en la lista.";
+      extracto.appendChild(rotulo);
+    }
     const parrafos = info.extracto.split(/\n+/).map((p) => p.trim()).filter(Boolean).slice(0, 3);
     for (const texto of parrafos) {
       const p = document.createElement("p");
