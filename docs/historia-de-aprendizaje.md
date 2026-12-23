@@ -57,4 +57,18 @@ La respuesta es este repo: una página pública, sin servidor propio, que solo b
 
 **La última pieza era el navegador.** De nada servía que la API respondiera bien desde una terminal si el navegador la bloqueaba: lo comprobamos en Chromium, con la página servida en local, y ambas llamadas pasaron sin clave ni servidor intermedio (#23). El modelo del proyecto quedó validado de punta a punta. En esa misma prueba apareció un detalle menor y muy de la vida real: el navegador pidió `/favicon.ico` y recibió un 404. No era un problema de la búsqueda, era un error de consola esperando; quedó registrado como issue para la Fase 13 (#26).
 
-**Qué sigue:** con la API verificada y documentada (`docs/verificacion-api.md`), empieza el buscador de verdad en la Fase 5. Ya no exploramos a ciegas: sabemos qué devuelve cada llamada, qué puede venir vacío y qué hay que simplificar cuando el visitante escribe una pregunta completa.
+**Qué sigue:** con la API verificada y documentada (`docs/verificacion-api.md`), el buscador de verdad llegó en las Fases 5 y 6, y se cuenta en el capítulo siguiente. Ya no exploramos a ciegas: sabemos qué devuelve cada llamada, qué puede venir vacío y qué hay que simplificar cuando el visitante escribe una pregunta completa.
+
+---
+
+## H3 — El buscador funciona
+
+**Pensábamos** que con la API verificada, conectar el formulario iba a ser simplemente “pedir y dibujar”: el código traería los títulos y la página los mostraría, como en cualquier tutorial.
+
+**Probamos** en capas, una por issue y cada una en el navegador real. Primero `buscar()` contra OpenSearch con la URL armada por `URLSearchParams` —“Quijote” devolvió 10 títulos y “Alcalá de Henares” encontró sin romper los acentos (#29)—. Después el envío del formulario, con sus estados: el vacío avisa sin llamar a Wikipedia, y el válido anuncia el conteo (#30). Por último, los dos finales sin datos separados: “no encontré resultados” no es lo mismo que “no pude buscar”, y eso se probó forzando un error de red y viendo cómo la página se recuperaba (#31).
+
+**Salió distinto** en el dibujo. Al pintar la lista descubrimos que lo cómodo —armar HTML con los datos de la API— era exactamente lo peligroso: un título con markup se ejecutaría en la página. La salida fue crear los nodos con `createElement` y rellenarlos con `textContent`; con datos sintéticos que contenían `<b>` y `<script>`, todo se mostró como texto literal (#34). También se confirmó en pantalla lo que la Fase 4 había anticipado: las descripciones venían vacías y hubo que omitirlas en vez de dejar huecos. Y al probar dos búsquedas seguidas apareció el último detalle: un error después de una búsqueda buena dejaba los resultados viejos visibles, como si fueran actuales. Ahora cada envío limpia la lista y cada camino sin datos la deja vacía (#36).
+
+**Aprendimos** que el buscador no es “una llamada fetch”: es el conjunto de estados intermedios —cargando, vacío, sin resultados, error, recuperación— y que cada uno necesita su prueba. También que los enlaces a la fuente se abren con `target="_blank"` y `rel="noopener noreferrer"` por defecto, porque la página que se abre es de otro sitio (#35).
+
+**Qué sigue:** la Fase 7 suma la ficha del artículo principal con su extracto citado —ahora sí usando lo aprendido sobre redirecciones— y la Fase 8 se ocupa de las preguntas completas, que OpenSearch todavía no entiende.
