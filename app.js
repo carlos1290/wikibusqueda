@@ -62,16 +62,20 @@ formulario.addEventListener("submit", async (evento) => {
   const consulta = entrada.value.trim();
 
   if (!consulta) {
+    ultimosResultados = null;
+    dibujarResultados(null);
     estado.textContent = "Escribí algo para buscar.";
     return;
   }
 
   estado.textContent = `Buscando «${consulta}»…`;
+  dibujarResultados(null);
   try {
     const datos = await buscar(consulta);
     const cantidad = datos[1].length;
     if (cantidad === 0) {
       ultimosResultados = null;
+      dibujarResultados(null);
       estado.textContent = `No encontré resultados para «${consulta}». Probá con otra palabra.`;
       return;
     }
@@ -83,6 +87,7 @@ formulario.addEventListener("submit", async (evento) => {
         : `Encontré ${cantidad} resultados para «${consulta}».`;
   } catch {
     ultimosResultados = null;
+    dibujarResultados(null);
     estado.textContent = "No pude buscar en Wikipedia. Revisá tu conexión e intentá de nuevo.";
   }
 });
