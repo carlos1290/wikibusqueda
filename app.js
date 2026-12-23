@@ -97,22 +97,32 @@ const extracto = document.getElementById("extracto");
 
 // Muestra la ficha del artículo principal con el extracto citado:
 // título enlazado a la fuente y hasta 3 párrafos como texto plano.
-// info null oculta la ficha (sin extracto, inexistente o error).
-function dibujarArticulo(info, url) {
+// Sin info pero con título/URL, la ficha avisa honestamente que no hay
+// extracto, en vez de quedar muda. Sin ninguno de los dos, se oculta.
+function dibujarArticulo(info, url, titulo) {
   extracto.replaceChildren();
-  if (!info) {
+  const tituloMostrado = info?.titulo || titulo;
+  if (!tituloMostrado || !url) {
     ficha.hidden = true;
     enlaceArticulo.textContent = "";
     enlaceArticulo.href = "#";
     return;
   }
-  enlaceArticulo.textContent = info.titulo;
+  enlaceArticulo.textContent = tituloMostrado;
   enlaceArticulo.href = url;
-  const parrafos = info.extracto.split(/\n+/).map((p) => p.trim()).filter(Boolean).slice(0, 3);
-  for (const texto of parrafos) {
-    const p = document.createElement("p");
-    p.textContent = texto;
-    extracto.appendChild(p);
+  if (!info) {
+    const aviso = document.createElement("p");
+    aviso.className = "aviso";
+    aviso.textContent =
+      "No encontré un extracto para este artículo. Probá con otro resultado de la lista.";
+    extracto.appendChild(aviso);
+  } else {
+    const parrafos = info.extracto.split(/\n+/).map((p) => p.trim()).filter(Boolean).slice(0, 3);
+    for (const texto of parrafos) {
+      const p = document.createElement("p");
+      p.textContent = texto;
+      extracto.appendChild(p);
+    }
   }
   ficha.hidden = false;
 }
@@ -189,9 +199,9 @@ formulario.addEventListener("submit", async (evento) => {
         ? `Encontré 1 resultado para «${consulta}».`
         : `Encontré ${cantidad} resultados para «${consulta}».`) + aclaracion;
     try {
-      dibujarArticulo(await obtenerExtracto(titulos[0]), urls[0]);
+      dibujarArticulo(await obtenerExtracto(titulos[0]), urls[0], titulos[0]);
     } catch {
-      dibujarArticulo(null);
+      dibujarArticulo(null, urls[0], titulos[0]);
     }
   } catch {
     ultimosResultados = null;

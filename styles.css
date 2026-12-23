@@ -64,6 +64,10 @@ a { color: var(--acento); }
   display: block;
   color: var(--texto-secundario);
 }
+.aviso {
+  color: var(--texto-secundario);
+  font-style: italic;
+}
 footer {
   margin-top: 3rem;
   color: var(--texto-secundario);
