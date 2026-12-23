@@ -13,7 +13,12 @@
   </header>
 
   <main>
-    <!-- El formulario de búsqueda llega en F2.2 y los contenedores en F2.3. -->
+    <form id="form-busqueda" role="search">
+      <label for="consulta">¿Qué querés buscar?</label>
+      <input id="consulta" name="q" type="search" autocomplete="off" placeholder="Ej.: ¿Quién escribió el Quijote?" maxlength="200">
+      <button type="submit">Buscar</button>
+    </form>
+    <!-- Los contenedores de estado/resultados llegan en F2.3. -->
   </main>
 
   <footer>
