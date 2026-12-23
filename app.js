@@ -50,6 +50,43 @@ async function obtenerExtracto(titulo) {
   return { titulo: pagina.title, extracto: pagina.extract };
 }
 
+// Candidatos para reintentar cuando la consulta completa no da nada.
+// OpenSearch busca por título y no entiende preguntas: "¿Quién escribió
+// el Quijote?" devuelve 0. Se probó en la Fase 8 que quitar solo la
+// palabra interrogativa no alcanza ("escribió el Quijote" → 0), y que la
+// palabra más larga de TODA la pregunta elige verbos ("escribió") y trae
+// resultados irrelevantes. El sustantivo importante suele estar al final,
+// así que el segundo candidato es la palabra más larga de la mitad final.
+// Máximo dos candidatos, nunca en bucle.
+function candidatosSimplificados(consulta) {
+  const base = consulta.replace(/[¿?¡!]/g, "").trim();
+  const sinInterrogativas = base
+    .replace(/^(qué|que|quién|quien|cómo|como|cuándo|cuando|dónde|donde|cuál|cual|por qué|por que)\s+/i, "")
+    .trim();
+  const palabras = base.split(/\s+/).filter(Boolean);
+  const mitadFinal = palabras.slice(Math.ceil(palabras.length / 2));
+  const masLarga = [...mitadFinal].sort((a, b) => b.length - a.length)[0] || "";
+  const candidatos = [sinInterrogativas, masLarga].filter(
+    (c) =>
+      c &&
+      c.toLowerCase() !== consulta.trim().toLowerCase() &&
+      // sin letras no es una consulta útil: "12345" trajo "1234567890 Day"
+      /\p{L}{3,}/u.test(c)
+  );
+  return [...new Set(candidatos)];
+}
+
+// El reintento es solo para preguntas: una consulta común o sin sentido
+// ("zxqvbn noexistente 12345") se busca una vez y se muestra su resultado.
+function parecePregunta(consulta) {
+  return (
+    /[¿?]/.test(consulta) ||
+    /^(qué|que|quién|quien|cómo|como|cuándo|cuando|dónde|donde|cuál|cual|por qué|por que|cuánto|cuanto)\b/i.test(
+      consulta.trim()
+    )
+  );
+}
+
 const formulario = document.getElementById("form-busqueda");
 const entrada = document.getElementById("consulta");
 const estado = document.getElementById("estado");
@@ -125,7 +162,17 @@ formulario.addEventListener("submit", async (evento) => {
   dibujarResultados(null);
   dibujarArticulo(null);
   try {
-    const datos = await buscar(consulta);
+    let datos = await buscar(consulta);
+    let usada = consulta;
+    if (datos[1].length === 0 && parecePregunta(consulta)) {
+      for (const candidato of candidatosSimplificados(consulta)) {
+        datos = await buscar(candidato);
+        if (datos[1].length > 0) {
+          usada = candidato;
+          break;
+        }
+      }
+    }
     const [, titulos, , urls] = datos;
     const cantidad = titulos.length;
     if (cantidad === 0) {
@@ -136,10 +183,11 @@ formulario.addEventListener("submit", async (evento) => {
     }
     ultimosResultados = datos;
     dibujarResultados(datos);
+    const aclaracion = usada === consulta ? "" : ` La pregunta completa no tuvo resultados, así que busqué «${usada}».`;
     estado.textContent =
-      cantidad === 1
+      (cantidad === 1
         ? `Encontré 1 resultado para «${consulta}».`
-        : `Encontré ${cantidad} resultados para «${consulta}».`;
+        : `Encontré ${cantidad} resultados para «${consulta}».`) + aclaracion;
     try {
       dibujarArticulo(await obtenerExtracto(titulos[0]), urls[0]);
     } catch {
