@@ -23,3 +23,29 @@ async function buscar(consulta) {
   }
   return respuesta.json();
 }
+
+const formulario = document.getElementById("form-busqueda");
+const entrada = document.getElementById("consulta");
+const estado = document.getElementById("estado");
+
+// Última respuesta de OpenSearch, en memoria. La Fase 6 la dibuja.
+let ultimosResultados = null;
+
+formulario.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const consulta = entrada.value.trim();
+
+  if (!consulta) {
+    estado.textContent = "Escribí algo para buscar.";
+    return;
+  }
+
+  estado.textContent = `Buscando «${consulta}»…`;
+  const datos = await buscar(consulta);
+  ultimosResultados = datos;
+  const cantidad = datos[1].length;
+  estado.textContent =
+    cantidad === 1
+      ? `Encontré 1 resultado para «${consulta}».`
+      : `Encontré ${cantidad} resultados para «${consulta}».`;
+});
