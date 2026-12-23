@@ -18,7 +18,21 @@
       <input id="consulta" name="q" type="search" autocomplete="off" placeholder="Ej.: ¿Quién escribió el Quijote?" maxlength="200">
       <button type="submit">Buscar</button>
     </form>
-    <!-- Los contenedores de estado/resultados llegan en F2.3. -->
+    <p id="estado" aria-live="polite"></p>
+
+    <section id="articulo-principal" aria-labelledby="titulo-articulo" hidden>
+      <h2 id="titulo-articulo">Artículo principal</h2>
+      <div id="extracto"></div>
+    </section>
+
+    <section aria-labelledby="titulo-resultados">
+      <h2 id="titulo-resultados">Resultados</h2>
+      <ol id="resultados"></ol>
+    </section>
+
+    <noscript>
+      <p>WikiBúsqueda necesita JavaScript para buscar en Wikipedia desde tu navegador. El resto de esta página es solo lectura.</p>
+    </noscript>
   </main>
 
   <footer>
