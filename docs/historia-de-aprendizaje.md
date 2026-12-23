@@ -71,4 +71,18 @@ La respuesta es este repo: una página pública, sin servidor propio, que solo b
 
 **Aprendimos** que el buscador no es “una llamada fetch”: es el conjunto de estados intermedios —cargando, vacío, sin resultados, error, recuperación— y que cada uno necesita su prueba. También que los enlaces a la fuente se abren con `target="_blank"` y `rel="noopener noreferrer"` por defecto, porque la página que se abre es de otro sitio (#35).
 
-**Qué sigue:** la Fase 7 suma la ficha del artículo principal con su extracto citado —ahora sí usando lo aprendido sobre redirecciones— y la Fase 8 se ocupa de las preguntas completas, que OpenSearch todavía no entiende.
+**Qué sigue:** la Fase 7 sumó la ficha del artículo principal con su extracto citado, usando lo aprendido sobre redirecciones, y la Fase 8 se ocupó de las preguntas completas. Eso es el capítulo siguiente.
+
+---
+
+## H4 — Responder sin inventar
+
+**Pensábamos** que “responder” era mostrar el extracto del primer resultado: la búsqueda ya existía, solo faltaba una ficha con texto.
+
+**Probamos** tres cosas, cada una con sorpresas. Primero la ficha: `obtenerExtracto()` siguiendo redirecciones devolvió el texto de Cervantes (2283 caracteres) y el de Quijote con su título real, *Don Quijote de la Mancha* (#40), y la ficha se pintó con el enlace a la fuente y hasta tres párrafos, ocultándose si no había nada (#41). Después las preguntas: “¿Quién escribió el Quijote?” no devuelve nada en OpenSearch, así que agregamos un reintento con la consulta simplificada (#44). Y por último la honestidad: qué decir cuando un artículo existe pero no tiene extracto (#45), y cómo distinguir una desambiguación (#46).
+
+**Salió distinto** en el reintento, y dos veces. La primera versión elegía la palabra más larga de toda la pregunta: salió `escribió` y la página mostró “¿Quién escribió la Biblia?”. La segunda, con la palabra más larga de la mitad final, funcionó para las preguntas (`Quijote`, `Python`)… pero una consulta sin sentido (`zxqvbn noexistente 12345`) reintentó con `12345` y encontró “1234567890 Day”. Las pruebas en el navegador real cazaron los dos errores antes de cerrar el issue, y el reintento terminó limitado a lo que parece pregunta y a candidatos con letras. Ningún error se disimuló: quedó en el historial del issue.
+
+**Aprendimos** que responder sin inventar tiene tres reglas que se descubren programando: el extracto se muestra tal como lo publica la fuente y con su enlace (#41); si no hay extracto se dice, no se rellena con otro texto (#45); y si la página es de desambiguación se avisa antes de mostrar, porque no responde nada por sí sola (#46). También que una heurística “razonable” necesita casos raros para demostrar que lo es.
+
+**Qué sigue:** la Fase 9 se ocupa de lo que pasa cuando el visitante busca dos veces rápido: la respuesta vieja no puede pisar la nueva.

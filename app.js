@@ -30,7 +30,8 @@ async function buscar(consulta) {
 async function obtenerExtracto(titulo) {
   const params = new URLSearchParams({
     action: "query",
-    prop: "extracts",
+    prop: "extracts|pageprops",
+    ppprop: "disambiguation",
     explaintext: "1",
     exintro: "1",
     redirects: "1",
@@ -47,7 +48,48 @@ async function obtenerExtracto(titulo) {
   if (!pagina || pagina.missing || !pagina.extract?.trim()) {
     return null;
   }
-  return { titulo: pagina.title, extracto: pagina.extract };
+  return {
+    titulo: pagina.title,
+    extracto: pagina.extract,
+    desambiguacion: pagina.pageprops?.disambiguation !== undefined,
+  };
+}
+
+// Candidatos para reintentar cuando la consulta completa no da nada.
+// OpenSearch busca por título y no entiende preguntas: "¿Quién escribió
+// el Quijote?" devuelve 0. Se probó en la Fase 8 que quitar solo la
+// palabra interrogativa no alcanza ("escribió el Quijote" → 0), y que la
+// palabra más larga de TODA la pregunta elige verbos ("escribió") y trae
+// resultados irrelevantes. El sustantivo importante suele estar al final,
+// así que el segundo candidato es la palabra más larga de la mitad final.
+// Máximo dos candidatos, nunca en bucle.
+function candidatosSimplificados(consulta) {
+  const base = consulta.replace(/[¿?¡!]/g, "").trim();
+  const sinInterrogativas = base
+    .replace(/^(qué|que|quién|quien|cómo|como|cuándo|cuando|dónde|donde|cuál|cual|por qué|por que)\s+/i, "")
+    .trim();
+  const palabras = base.split(/\s+/).filter(Boolean);
+  const mitadFinal = palabras.slice(Math.ceil(palabras.length / 2));
+  const masLarga = [...mitadFinal].sort((a, b) => b.length - a.length)[0] || "";
+  const candidatos = [sinInterrogativas, masLarga].filter(
+    (c) =>
+      c &&
+      c.toLowerCase() !== consulta.trim().toLowerCase() &&
+      // sin letras no es una consulta útil: "12345" trajo "1234567890 Day"
+      /\p{L}{3,}/u.test(c)
+  );
+  return [...new Set(candidatos)];
+}
+
+// El reintento es solo para preguntas: una consulta común o sin sentido
+// ("zxqvbn noexistente 12345") se busca una vez y se muestra su resultado.
+function parecePregunta(consulta) {
+  return (
+    /[¿?]/.test(consulta) ||
+    /^(qué|que|quién|quien|cómo|como|cuándo|cuando|dónde|donde|cuál|cual|por qué|por que|cuánto|cuanto)\b/i.test(
+      consulta.trim()
+    )
+  );
 }
 
 const formulario = document.getElementById("form-busqueda");
@@ -60,22 +102,39 @@ const extracto = document.getElementById("extracto");
 
 // Muestra la ficha del artículo principal con el extracto citado:
 // título enlazado a la fuente y hasta 3 párrafos como texto plano.
-// info null oculta la ficha (sin extracto, inexistente o error).
-function dibujarArticulo(info, url) {
+// Sin info pero con título/URL, la ficha avisa honestamente que no hay
+// extracto, en vez de quedar muda. Sin ninguno de los dos, se oculta.
+function dibujarArticulo(info, url, titulo) {
   extracto.replaceChildren();
-  if (!info) {
+  const tituloMostrado = info?.titulo || titulo;
+  if (!tituloMostrado || !url) {
     ficha.hidden = true;
     enlaceArticulo.textContent = "";
     enlaceArticulo.href = "#";
     return;
   }
-  enlaceArticulo.textContent = info.titulo;
+  enlaceArticulo.textContent = tituloMostrado;
   enlaceArticulo.href = url;
-  const parrafos = info.extracto.split(/\n+/).map((p) => p.trim()).filter(Boolean).slice(0, 3);
-  for (const texto of parrafos) {
-    const p = document.createElement("p");
-    p.textContent = texto;
-    extracto.appendChild(p);
+  if (!info) {
+    const aviso = document.createElement("p");
+    aviso.className = "aviso";
+    aviso.textContent =
+      "No encontré un extracto para este artículo. Probá con otro resultado de la lista.";
+    extracto.appendChild(aviso);
+  } else {
+    if (info.desambiguacion) {
+      const rotulo = document.createElement("p");
+      rotulo.className = "aviso";
+      rotulo.textContent =
+        "Es una página de desambiguación: elegí el artículo que busques en la lista.";
+      extracto.appendChild(rotulo);
+    }
+    const parrafos = info.extracto.split(/\n+/).map((p) => p.trim()).filter(Boolean).slice(0, 3);
+    for (const texto of parrafos) {
+      const p = document.createElement("p");
+      p.textContent = texto;
+      extracto.appendChild(p);
+    }
   }
   ficha.hidden = false;
 }
@@ -125,7 +184,17 @@ formulario.addEventListener("submit", async (evento) => {
   dibujarResultados(null);
   dibujarArticulo(null);
   try {
-    const datos = await buscar(consulta);
+    let datos = await buscar(consulta);
+    let usada = consulta;
+    if (datos[1].length === 0 && parecePregunta(consulta)) {
+      for (const candidato of candidatosSimplificados(consulta)) {
+        datos = await buscar(candidato);
+        if (datos[1].length > 0) {
+          usada = candidato;
+          break;
+        }
+      }
+    }
     const [, titulos, , urls] = datos;
     const cantidad = titulos.length;
     if (cantidad === 0) {
@@ -136,14 +205,15 @@ formulario.addEventListener("submit", async (evento) => {
     }
     ultimosResultados = datos;
     dibujarResultados(datos);
+    const aclaracion = usada === consulta ? "" : ` La pregunta completa no tuvo resultados, así que busqué «${usada}».`;
     estado.textContent =
-      cantidad === 1
+      (cantidad === 1
         ? `Encontré 1 resultado para «${consulta}».`
-        : `Encontré ${cantidad} resultados para «${consulta}».`;
+        : `Encontré ${cantidad} resultados para «${consulta}».`) + aclaracion;
     try {
-      dibujarArticulo(await obtenerExtracto(titulos[0]), urls[0]);
+      dibujarArticulo(await obtenerExtracto(titulos[0]), urls[0], titulos[0]);
     } catch {
-      dibujarArticulo(null);
+      dibujarArticulo(null, urls[0], titulos[0]);
     }
   } catch {
     ultimosResultados = null;
