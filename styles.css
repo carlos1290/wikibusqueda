@@ -72,3 +72,17 @@ footer {
   #consulta { flex-basis: auto; width: 100%; }
   button { width: 100%; }
 }
+
+/* Oscuro solo por preferencia del sistema: sin JS ni almacenamiento. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #111827;            /* contraste texto ~16.1:1 */
+    --texto: #f3f4f6;
+    --texto-secundario: #d1d5db; /* ~12.0:1 */
+    --acento: #93c5fd;           /* ~9.8:1 enlaces */
+    --borde: #9ca3af;
+    --superficie: #1f2937;
+    --foco: #93c5fd;
+  }
+  button { color: #111827; }
+}
